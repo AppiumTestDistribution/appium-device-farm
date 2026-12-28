@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response, NextFunction, Router } from 'express';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import { HttpProxyAgent } from 'http-proxy-agent';
 import { createProxyMiddleware, fixRequestBody } from 'http-proxy-middleware';
@@ -132,14 +132,13 @@ function handler(cliArgs: Record<string, any>, middlewares: ExpressMiddleware[])
 }
 
 export function registerProxyMiddlware(
-  expressApp: any,
+  httpServer: { frontRouter: Router },
   cliArgs: Record<string, any>,
   middlewares: ExpressMiddleware[],
 ) {
   log.info('Registering proxy middleware');
-  const index = expressApp.router.stack.findIndex((s: any) => s.route);
-  expressApp.use('/', handler(cliArgs, middlewares));
-  expressApp.router.stack.splice(index, 0, expressApp.router.stack.pop());
+  // Appium runs the front router before any of its own routes
+  httpServer.frontRouter.use(handler(cliArgs, middlewares));
 }
 
 export function wrapRequestWithMiddleware(options: {

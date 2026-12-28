@@ -28,4 +28,13 @@ describe('Helpers', () => {
     await Helpers.getFreePort('invalid-range');
     expect(getPortStub.notCalled).to.be.true;
   });
+
+  it('should report cors only when Appium has the feature enabled', () => {
+    expect(Helpers.isCorsEnabled({})).to.be.false;
+    expect(Helpers.isCorsEnabled({ allowInsecure: ['uiautomator2:cors'] })).to.be.false;
+    expect(Helpers.isCorsEnabled({ allowInsecure: ['*:cors'] })).to.be.true;
+    expect(Helpers.isCorsEnabled({ relaxedSecurityEnabled: true })).to.be.true;
+    expect(Helpers.isCorsEnabled({ relaxedSecurityEnabled: true, denyInsecure: ['*:cors'] })).to.be
+      .false;
+  });
 });

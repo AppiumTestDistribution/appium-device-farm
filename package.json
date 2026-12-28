@@ -71,8 +71,7 @@
   },
   "homepage": "https://github.com/AppiumTestDistribution/appium-device-farm#readme",
   "dependencies": {
-    "@appium/base-plugin": "^3.0.0",
-    "@appium/types": "^1.0.0",
+    "@appium/types": "^3.0.0",
     "@devicefarmer/adbkit": "^3.2.6",
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@prisma/client": "^5.15.0",
@@ -105,7 +104,7 @@
     "inquirer": "^10.1.8",
     "ios-mobileprovision-finder": "^1.1.0",
     "jsonschema": "1.5.0",
-    "jsonwebtoken": "^9.0.2",
+    "jsonwebtoken": "^9.0.3",
     "listr": "^0.14.3",
     "local-cors-proxy": "^1.1.0",
     "lodash": "4.17.21",
@@ -137,11 +136,10 @@
     "yargs": "^17.7.2"
   },
   "peerDependencies": {
-    "appium": "^3.0.0"
+    "appium": "^4.0.0"
   },
   "devDependencies": {
     "@appium/docutils": "^0.4.11",
-    "@appium/plugin-test-support": "^1.0.0",
     "@babel/core": "7.28.5",
     "@babel/plugin-proposal-class-properties": "7.18.6",
     "@semantic-release/changelog": "^6.0.3",
@@ -174,9 +172,9 @@
     "@typescript-eslint/eslint-plugin": "5.62.0",
     "@typescript-eslint/parser": "5.62.0",
     "@wdio/types": "^8.24.2",
-    "appium": "^3.0.0",
-    "appium-uiautomator2-driver": "^5.0.3",
-    "appium-xcuitest-driver": "^10.1.2",
+    "appium": "^4.0.0",
+    "appium-uiautomator2-driver": "^10.0.0",
+    "appium-xcuitest-driver": "^13.0.0",
     "babel-eslint": "10.1.0",
     "chai": "4.5.0",
     "chai-as-promised": "^7.1.1",
@@ -331,8 +329,8 @@
     }
   },
   "engines": {
-    "node": "^14.17.0 || ^16.13.0 || >=18.0.0",
-    "npm": ">=8"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
+    "npm": ">=10"
   },
   "lint-staged": {
     "src/*.{js,jsx,ts,tsx,json,css,scss,md}": [

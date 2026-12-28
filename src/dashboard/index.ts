@@ -13,7 +13,7 @@ import { CloudSession } from './sessions/CloudSession';
 import { RemoteSession } from './sessions/RemoteSession';
 import SessionType from '../enums/SessionType';
 import log from '../logger';
-import { routeToCommandName } from '@appium/base-driver';
+import { routeToCommandName } from 'appium/driver';
 import { DASHBOARD_EVENT_MANAGER } from './event-manager';
 import DashboardRouter from './router';
 

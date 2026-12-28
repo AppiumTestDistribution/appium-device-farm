@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import _ from 'lodash';
 import B from 'bluebird';
-import { fs, util, tempDir, zip, timing } from '@appium/support';
+import { fs, util, tempDir, zip, timing } from 'appium/support';
 import { spawn } from 'child_process';
 import log from '../logger';
 const MACOS_RESOURCE_FOLDER = '__MACOSX';
@@ -99,12 +99,9 @@ export async function unzipApp(appPathOrZipStream: any, depth = 0) {
 }
 
 export async function unzipFile(archivePath: any) {
-  const useSystemUnzipEnv = process.env.APPIUM_PREFER_SYSTEM_UNZIP;
-  const useSystemUnzip =
-    _.isEmpty(useSystemUnzipEnv) || !['0', 'false'].includes(_.toLower(useSystemUnzipEnv));
   const tmpRoot = await tempDir.openDir();
   try {
-    await zip.extractAllTo(archivePath, tmpRoot, { useSystemUnzip });
+    await zip.extractAllTo(archivePath, tmpRoot);
   } catch (e) {
     await fs.rimraf(tmpRoot);
     throw e;

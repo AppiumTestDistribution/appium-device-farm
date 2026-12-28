@@ -1,4 +1,4 @@
-import { fs } from '@appium/support';
+import { fs } from 'appium/support';
 import Adb, { Client, DeviceWithPath } from '@devicefarmer/adbkit';
 import Tracker from '@devicefarmer/adbkit/dist/src/adb/tracker';
 import { ADB, getSdkRootFromEnv } from 'appium-adb';

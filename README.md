@@ -22,6 +22,21 @@ With Appium Device-farm, teams can:
 6. Record and replay test runs, enabling teams to review test executions, reproduce issues, and ensure thorough testing coverage.
 
 > [!IMPORTANT]
+> ## 🚨 Breaking Changes - Version 13.0.0
+>
+> **Appium 4 is now required.**
+>
+> **What this means for you:**
+> - Upgrade Appium to 4.x and your drivers to releases that support it, for example `appium-xcuitest-driver` 13.
+> - Appium 4 needs Node.js `^22.22.2`, `^24.15.0` or `>=26.0.0`, and npm 10 or newer.
+> - If you still need Appium 3, stay on the `12.x` line.
+>
+> **The dashboard is read-only by default.** Appium 4 rejects browser requests that change data. Devices,
+> builds and logs are still visible, but logging in, uploading apps and blocking devices only work when the
+> server (the hub, if you run several) is started with `--allow-insecure="*:cors"`. This also lets other
+> websites open in your browser send requests to the server, so use it only on machines and networks you trust.
+
+> [!IMPORTANT]
 > ## 🚨 Breaking Changes - Version 12.0.0
 >
 > **Manual device control (remote control / live device streaming) has been removed.**

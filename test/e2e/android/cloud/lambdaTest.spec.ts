@@ -1,4 +1,4 @@
-import { pluginE2EHarness } from '@appium/plugin-test-support';
+import { pluginE2EHarness } from '../../plugin-harness';
 import path from 'path';
 import { remote } from 'webdriverio';
 import { ensureAppiumHome, HUB_APPIUM_PORT, PLUGIN_PATH } from '../../e2ehelper';
@@ -39,10 +39,7 @@ describe('Plugin Test', () => {
   pluginE2EHarness({
     before: global.before,
     after: global.after,
-    serverArgs: {
-      subcommand: 'server',
-      configFile: hub_config_file,
-    },
+    configFile: hub_config_file,
     pluginName: 'device-farm',
     port: HUB_APPIUM_PORT,
     driverSource: 'npm',

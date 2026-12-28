@@ -1,13 +1,15 @@
 import { expect } from 'chai';
+import sinon from 'sinon';
 import { Container } from 'typedi';
 import { getDeviceFarmCapabilities } from '../../src/CapabilityManager';
 import { ATDRepository } from '../../src/data-service/db';
 import { addCLIArgs } from '../../src/data-service/pluginArgs';
+import * as DeviceUtils from '../../src/device-utils';
 import { cleanPendingSessions, getDeviceFiltersFromCapability } from '../../src/device-utils';
 import { DeviceFarmManager } from '../../src/device-managers';
 import { DefaultPluginArgs } from '../../src/interfaces/IPluginArgs';
 import { DevicePlugin } from '../../src/plugin';
-import { sessionRequestMap } from '../../src/proxy/wd-command-proxy';
+import { removeProxyHandler, sessionRequestMap } from '../../src/proxy/wd-command-proxy';
 import { serverCliArgs } from '../integration/cliArgs';
 
 const pluginArgs = DefaultPluginArgs;
@@ -168,7 +170,7 @@ describe('Session requests waiting for a device', () => {
         firstMatch: [{}],
       };
       return plugin
-        .createSession(async () => ({}), {}, {}, {}, caps as any)
+        .createSession(async () => ({}), {}, caps as any)
         .then(
           () => {
             throw new Error(`request ${n} should not get a session`);
@@ -194,5 +196,71 @@ describe('Session requests waiting for a device', () => {
       .where((p: any) => String(p.capability_id).startsWith('queue-request-'))
       .data();
     expect(pending).to.have.length(0);
+  });
+});
+
+describe('Created session', () => {
+  const sandbox = sinon.createSandbox();
+  const requestId = 'created-session-request';
+  const nodeId = DevicePlugin.NODE_ID;
+  let plugin: DevicePlugin;
+
+  function createSessionOn(nodeId: string, next: () => any) {
+    sandbox.stub(DeviceUtils, 'allocateDeviceForSession').resolves({
+      udid: 'created-session-device',
+      host: 'http://127.0.0.1:4723',
+      platform: 'android',
+      nodeId,
+    } as any);
+    return plugin.createSession(
+      next,
+      {},
+      {
+        alwaysMatch: { platformName: 'android', 'appium:requestId': requestId },
+        firstMatch: [{}],
+      },
+    );
+  }
+
+  beforeEach(() => {
+    DevicePlugin.NODE_ID = 'this-node';
+    plugin = new DevicePlugin('device-farm', {});
+    sessionRequestMap.set(requestId, {} as any);
+  });
+
+  afterEach(() => {
+    sandbox.restore();
+    DevicePlugin.NODE_ID = nodeId;
+    sessionRequestMap.delete(requestId);
+    removeProxyHandler('node-session');
+  });
+
+  it('is returned as a bare value when another node created it', async () => {
+    const next = sandbox.stub();
+    sandbox.stub(plugin, 'invokeSessionRequest').resolves({
+      value: { sessionId: 'node-session', capabilities: { platformName: 'android' } },
+    });
+
+    const session = await createSessionOn('another-node', next);
+
+    expect(session).to.deep.equal(['node-session', { platformName: 'android' }, 'W3C']);
+    expect(next.called).to.be.false;
+  });
+
+  it('is returned as a bare value when this server created it', async () => {
+    const session = await createSessionOn('this-node', async () => ({
+      protocol: 'W3C',
+      value: ['local-session', { platformName: 'android' }, 'W3C'],
+    }));
+
+    expect(session).to.deep.equal(['local-session', { platformName: 'android' }, 'W3C']);
+  });
+
+  it('is an error when the other node could not create it', async () => {
+    sandbox.stub(plugin, 'invokeSessionRequest').resolves(new Error('node is out of devices'));
+
+    const error = await createSessionOn('another-node', sandbox.stub()).catch((err) => err);
+
+    expect(error).to.be.an('error').with.property('message', 'node is out of devices');
   });
 });

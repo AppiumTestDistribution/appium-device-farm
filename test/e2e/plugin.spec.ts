@@ -1,5 +1,5 @@
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-import { pluginE2EHarness } from '@appium/plugin-test-support';
+import { pluginE2EHarness } from './plugin-harness';
 import axios from 'axios';
 import { expect } from 'chai';
 import { getLocalIPv4Address } from '../../src/utils/network';
@@ -61,15 +61,12 @@ describe('Basic Plugin Test', () => {
   pluginE2EHarness({
     before: global.before,
     after: global.after,
-    serverArgs: {
-      subcommand: 'server',
-      configFile: hub_config_file,
-    },
+    configFile: hub_config_file,
     pluginName: 'device-farm',
     port: HUB_APPIUM_PORT,
     driverSource: 'npm',
     driverName: 'uiautomator2',
-    driverSpec: 'appium-uiautomator2-driver@4.0.0',
+    driverSpec: 'appium-uiautomator2-driver@10.13.0',
     pluginSource: 'local',
     pluginSpec: PLUGIN_PATH,
     appiumHome: APPIUM_HOME!,
@@ -78,15 +75,12 @@ describe('Basic Plugin Test', () => {
   pluginE2EHarness({
     before: global.before,
     after: global.after,
-    serverArgs: {
-      subcommand: 'server',
-      configFile: node_config_file,
-    },
+    configFile: node_config_file,
     pluginName: 'device-farm',
     port: NODE_APPIUM_PORT,
     driverSource: 'npm',
     driverName: 'uiautomator2',
-    driverSpec: 'appium-uiautomator2-driver@4.0.0',
+    driverSpec: 'appium-uiautomator2-driver@10.13.0',
     pluginSource: 'local',
     pluginSpec: PLUGIN_PATH,
     appiumHome: APPIUM_HOME!,
