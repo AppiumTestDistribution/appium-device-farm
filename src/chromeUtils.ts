@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 import _ from 'lodash';
-import { system, fs, node } from '@appium/support';
-import { BaseDriver } from '@appium/base-driver';
+import { system, fs, node } from 'appium/support';
 import path from 'path';
 import axios from 'axios';
 import { exec } from 'teen_process';
@@ -65,15 +64,12 @@ async function formatCdVersion(ver: any) {
 async function getChromedriverBinaryPath(dir: any, osName = getOsName()) {
   const pathSuffix = osName === OS.windows ? '.exe' : '';
   console.log(`${CD_EXECUTABLE_PREFIX}*${pathSuffix}`);
-  const paths = await fs.glob(`${CD_EXECUTABLE_PREFIX}*${pathSuffix}`, {
+  const entries = await fs.glob(`${CD_EXECUTABLE_PREFIX}*${pathSuffix}`, {
     cwd: dir,
-    absolute: true,
-    nocase: true,
-    nodir: true,
+    withFileTypes: true,
   });
-  return _.isEmpty(paths)
-    ? path.resolve(dir, `${CD_EXECUTABLE_PREFIX}${pathSuffix}`)
-    : _.first(paths);
+  const binary = entries.find((entry) => !entry.isDirectory());
+  return path.resolve(dir, binary?.name ?? `${CD_EXECUTABLE_PREFIX}${pathSuffix}`);
 }
 
 async function retrieveData(url: any, headers: any, opts: any = {}) {
@@ -110,23 +106,6 @@ const getOsInfo = _.memoize(async function getOsInfo() {
   };
 });
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error
-// error TS2345: Argument of type '{}' is not assignable to parameter of type 'DriverOpts<Readonly<Record<string, Constraint>>>'
-// Type '{}' is missing the following properties from type 'ServerArgs': address, allowCors, allowInsecure, basePath, and 26 more.
-const getBaseDriverInstance = _.memoize(() => new BaseDriver({}, false));
-
-/**
- * Generates log prefix string
- *
- * @param {object} obj log owner instance
- * @param {string?} sessionId Optional session identifier
- * @returns {string}
- */
-function generateLogPrefix(obj: any, sessionId: string) {
-  return getBaseDriverInstance().helpers.generateDriverLogPrefix(obj, sessionId);
-}
-
 export {
   getChromeVersion,
   getChromedriverBinaryPath,
@@ -136,7 +115,6 @@ export {
   retrieveData,
   getOsInfo,
   OS,
-  generateLogPrefix,
   formatCdVersion,
   getModuleRoot,
 };

@@ -2,9 +2,8 @@ import { fs as appiumFs } from 'appium/support';
 import { main as appiumServer } from 'appium';
 import getPort from 'get-port';
 import { info, success, warning } from 'log-symbols';
-import { exec } from 'teen_process';
+import { exec, SubProcess } from 'teen_process';
 import { AppiumEnv } from 'appium/types';
-import { AppiumServer, ServerArgs } from '@appium/types';
 import path from 'path';
 import yaml from 'js-yaml';
 import fs from 'fs';
@@ -26,7 +25,7 @@ type E2ESetupOpts = {
   pluginSpec: string;
   pluginName: string;
   port: number;
-  host: string;
+  host?: string;
 };
 
 /**
@@ -53,7 +52,7 @@ export function pluginE2EHarness(opts: E2ESetupOpts & { enableGoIos?: boolean })
     enableGoIos,
   } = opts;
 
-  const server: AppiumServer | undefined = undefined;
+  let server: SubProcess | undefined;
 
   async function goIosPath() {
     const appium_path = path.dirname(require.resolve('appium'));
@@ -224,9 +223,8 @@ export function pluginE2EHarness(opts: E2ESetupOpts & { enableGoIos?: boolean })
       console.log(`APPIUM_HOME=${env.APPIUM_HOME} GO_IOS=${env.GO_IOS}`);
       console.log(`${info} Running: ${process.execPath} ${serverArgs.join(' ')}`);
 
-      exec(process.execPath, serverArgs, {
-        env,
-      });
+      server = new SubProcess(process.execPath, serverArgs, { env });
+      await server.start(0);
       return waitServer(host ?? getLocalIPv4Address(), port ?? 4723, 60);
     }
 
@@ -257,8 +255,8 @@ export function pluginE2EHarness(opts: E2ESetupOpts & { enableGoIos?: boolean })
   }
 
   async function stopPlugin() {
-    if (server) {
-      await server.close();
+    if (server?.isRunning) {
+      await server.stop();
     }
   }
 

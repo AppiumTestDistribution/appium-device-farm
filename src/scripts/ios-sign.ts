@@ -11,7 +11,7 @@ import Listr, { ListrContext } from 'listr';
 import os from 'os';
 import { Observable, Subscriber } from 'rxjs';
 import { hideBin } from 'yargs/helpers';
-import yargs from 'yargs/yargs';
+import yargs from 'yargs';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import { select } from '@inquirer/prompts';

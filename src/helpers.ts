@@ -209,6 +209,19 @@ export function hasHubArgument(cliArgs: any) {
 export function hasCloudArgument(cliArgs: any) {
   return _.has(cliArgs, 'plugin["device-farm"].cloud');
 }
+
+/**
+ * Whether Appium accepts browser requests that change data, e.g. the ones sent by the dashboard.
+ * Follows Appium's own rules: a denied feature stays off, even with relaxed security.
+ */
+export function isCorsEnabled(cliArgs: any) {
+  const corsFeature = '*:cors';
+  if (_.includes(cliArgs.denyInsecure, corsFeature)) {
+    return false;
+  }
+  return !!cliArgs.relaxedSecurityEnabled || _.includes(cliArgs.allowInsecure, corsFeature);
+}
+
 // Standard, non-prefixed capabilities (see https://www.w3.org/TR/webdriver/#dfn-table-of-standard-capabilities)
 const STANDARD_CAPS = [
   'browserName',

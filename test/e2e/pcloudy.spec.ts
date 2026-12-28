@@ -1,5 +1,5 @@
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-import { pluginE2EHarness } from '@appium/plugin-test-support';
+import { pluginE2EHarness } from './plugin-harness';
 import axios from 'axios';
 import { expect } from 'chai';
 import path from 'path';
@@ -22,10 +22,7 @@ describe('PCloudy Devices', () => {
   pluginE2EHarness({
     before: global.before,
     after: global.after,
-    serverArgs: {
-      subcommand: 'server',
-      configFile: hub_config_file,
-    },
+    configFile: hub_config_file,
     pluginName: 'device-farm',
     port: HUB_APPIUM_PORT,
     driverSource: 'npm',

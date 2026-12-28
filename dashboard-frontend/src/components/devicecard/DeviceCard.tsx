@@ -123,7 +123,6 @@ const DeviceCard: React.FC<DeviceCardProps> = ({
   const handleBlockDevice = async (): Promise<void> => {
     try {
       await DeviceFarmApiService.blockDevice(device.udid, device.host);
-      setIsBlocked(true);
       reloadDevices();
     } catch (error) {
       console.error('Error blocking device:', error);
@@ -133,7 +132,6 @@ const DeviceCard: React.FC<DeviceCardProps> = ({
   const handleUnblockDevice = async (): Promise<void> => {
     try {
       await DeviceFarmApiService.unblockDevice(device.udid, device.host);
-      setIsBlocked(false);
       reloadDevices();
     } catch (error) {
       console.error('Error unblocking device:', error);

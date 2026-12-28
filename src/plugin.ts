@@ -1,5 +1,5 @@
 /* eslint-disable no-prototype-builtins */
-import BasePlugin from '@appium/base-plugin';
+import { BasePlugin } from 'appium/plugin';
 import AsyncLock from 'async-lock';
 import axios, { AxiosError } from 'axios';
 import { HttpProxyAgent } from 'http-proxy-agent';
@@ -31,7 +31,13 @@ import {
   setupCronUpdateDeviceList,
   updateDeviceList,
 } from './device-utils';
-import { hasCloudArgument, isDeviceFarmRunning, nodeUrl, stripAppiumPrefixes } from './helpers';
+import {
+  hasCloudArgument,
+  isCorsEnabled,
+  isDeviceFarmRunning,
+  nodeUrl,
+  stripAppiumPrefixes,
+} from './helpers';
 import { Dashboard } from './dashboard';
 import { IDevice } from './interfaces/IDevice';
 import {
@@ -102,10 +108,8 @@ class DevicePlugin extends BasePlugin {
   public static serverArgs: Record<string, any>;
   public static apiClient: DeviceFarmApiClient;
 
-  constructor(pluginName: string, cliArgs: any) {
-    super(pluginName, cliArgs);
-    /* To fix cannot read properties `constructor` of undefined error due to changes in appium log */
-    this.updateLogPrefix = null;
+  constructor(pluginName: string, cliArgs: any, driverId?: string | null) {
+    super(pluginName, cliArgs, driverId);
     // here, CLI Args are already pluginArgs. Different case for updateServer
     log.debug(`📱 Plugin Args: ${JSON.stringify(cliArgs)}`);
     // plugin args will assign undefined value as well for bindHostOrIp
@@ -195,7 +199,7 @@ class DevicePlugin extends BasePlugin {
     hasEmulators = pluginArgs.emulators && pluginArgs.emulators.length > 0;
     expressApp.use('/device-farm', createRouter(pluginArgs));
 
-    registerProxyMiddlware(expressApp, cliArgs, [
+    registerProxyMiddlware(httpServer, cliArgs, [
       dashboard.requestInterceptingMiddleware.bind(dashboard),
     ]);
 
@@ -319,6 +323,12 @@ class DevicePlugin extends BasePlugin {
     log.info(
       `📣📣📣 Device Farm Plugin will be served at 🔗 http://${pluginArgs.bindHostOrIp}:${cliArgs.port}/device-farm with id ${DevicePlugin.NODE_ID}`,
     );
+    if (DevicePlugin.IS_HUB && !isCorsEnabled(cliArgs)) {
+      log.warn(
+        'The dashboard is read-only because Appium rejects browser requests that change data. ' +
+          'Start the server with --allow-insecure="*:cors" to log in, upload apps or manage devices from it.',
+      );
+    }
   }
 
   private static setIncludeSimulatorState(pluginArgs: IPluginArgs, deviceTypes: string) {
@@ -340,13 +350,7 @@ class DevicePlugin extends BasePlugin {
       .join('');
   }
 
-  async createSession(
-    next: () => any,
-    driver: any,
-    jwpDesCaps: any,
-    jwpReqCaps: any,
-    caps: ISessionCapability,
-  ) {
+  async createSession(next: () => any, driver: any, caps: ISessionCapability) {
     log.debug(`📱 pluginArgs: ${JSON.stringify(this.pluginArgs)}`);
     log.debug(`Receiving session request at host: ${this.pluginArgs.bindHostOrIp}`);
     const {
@@ -526,7 +530,9 @@ class DevicePlugin extends BasePlugin {
       this.throwProperError(session, device.host);
     }
     debugLog(`${pendingSessionId} 📱 Returning session: ${JSON.stringify(session)}`);
-    return session;
+    // Appium only unwraps the response envelopes that it created itself, and a session forwarded to
+    // another node is not one of them. Return the bare value, Appium wraps it again.
+    return (session as CreateSessionResponseInternal).value;
   }
 
   throwProperError(session: any, host: string) {
