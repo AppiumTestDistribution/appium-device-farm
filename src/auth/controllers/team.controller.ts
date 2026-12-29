@@ -108,8 +108,7 @@ export class TeamController {
         return res.status(400).json({ message: 'Team ID and User ID are required' });
       }
 
-      await teamService.removeUserFromTeam(remove, teamId);
-      const teamMember = await teamService.addUserToTeam(add, teamId);
+      const teamMember = await teamService.addUserToTeam(add, teamId, remove);
       return res.status(201).json(teamMember);
     } catch (error: any) {
       log.error(`Error adding user to team: ${error}`);
@@ -148,8 +147,7 @@ export class TeamController {
         return res.status(400).json({ message: 'Team ID and User ID are required' });
       }
 
-      await teamService.removeDeviceFromTeam(remove, teamId);
-      const teamDevice = await teamService.addDeviceToTeam(add, teamId);
+      const teamDevice = await teamService.addDeviceToTeam(add, teamId, remove);
       return res.status(201).json(teamDevice);
     } catch (error: any) {
       log.error(`Error adding user to team: ${error}`);
