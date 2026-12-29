@@ -84,7 +84,7 @@ async function getBuilds(request: Request, response: Response) {
   response.json(builds);
 }
 
-async function cleanupBuilds(request: Request, response: Response) {
+export async function cleanupBuilds(request: Request, response: Response) {
   try {
     const { retentionDays } = request.body;
 
@@ -165,16 +165,23 @@ async function cleanupBuilds(request: Request, response: Response) {
     const sessionIdsToDelete = sessionsToDelete.map((s) => s.id);
     log.info(`Found ${sessionIdsToDelete.length} sessions to delete`);
 
-    let deletedSessionLogs = { count: 0 };
+    const deletedSessionLogs = { count: 0 };
     let deletedTestEventJournals = { count: 0 };
     let deletedSessions = { count: 0 };
     let deletedBuilds = { count: 0 };
 
     if (sessionIdsToDelete.length > 0) {
       try {
-        deletedSessionLogs = await prisma.sessionLog.deleteMany({
+        // One session after the other, because all other requests wait while a query is running
+        for (const sessionId of sessionIdsToDelete) {
+          const { count } = await prisma.sessionLog.deleteMany({ where: { sessionId } });
+          deletedSessionLogs.count += count;
+        }
+        // A session that is still running can have new logs by now
+        const { count } = await prisma.sessionLog.deleteMany({
           where: { sessionId: { in: sessionIdsToDelete } },
         });
+        deletedSessionLogs.count += count;
         log.info(`Deleted ${deletedSessionLogs.count} session logs`);
       } catch (error) {
         log.error(`Error deleting session logs: ${error}`);
@@ -235,7 +242,7 @@ async function cleanupBuilds(request: Request, response: Response) {
         const sessionDir = path.join(config.sessionAssetsPath, sessionId);
         try {
           if (fs.existsSync(sessionDir)) {
-            fs.rmSync(sessionDir, { recursive: true, force: true });
+            await fs.promises.rm(sessionDir, { recursive: true, force: true });
             removedDirs++;
           }
         } catch (err) {
