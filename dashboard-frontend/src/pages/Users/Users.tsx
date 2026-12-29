@@ -137,6 +137,7 @@ const UsersPage: React.FC = () => {
     setIsModalOpen(false);
     setEditingUser(null);
     setFormData({});
+    setFormErrors({});
   };
 
   const validateForm = (data: Partial<User> & { password?: string }) => {

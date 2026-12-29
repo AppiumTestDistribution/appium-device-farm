@@ -120,4 +120,16 @@ describe('the form to edit a user', () => {
 
     await find('nav', 'GH');
   });
+
+  it('forgets its errors when it is closed', async () => {
+    await edit(USER);
+    await type('firstname', '');
+    await click('button', 'Save Changes');
+    await find('p', 'First name is required');
+
+    await click('button', 'Cancel');
+    await edit(USER);
+
+    expect(container.textContent).not.toContain('First name is required');
+  });
 });
