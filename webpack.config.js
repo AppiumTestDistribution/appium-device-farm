@@ -3,7 +3,8 @@ const fs = require('fs');
 var nodeExternals = require('webpack-node-externals');
 var WebpackObfuscator = require('webpack-obfuscator');
 const RemovePlugin = require('remove-files-webpack-plugin');
-const filesToKeepInLib = [/src\/scripts/g, /config.js/g, /main.js/g];
+// The scripts run on their own, so the files they import have to stay next to the bundle
+const filesToKeepInLib = [/src\/scripts/g, /config.js/g, /prisma.js/g, /main.js/g];
 const filesToGenerate = [
   {
     override: true,
