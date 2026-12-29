@@ -8,6 +8,7 @@ interface AuthContextType {
   error: string | null;
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
+  refreshUser: () => Promise<void>;
   isAdmin: () => boolean;
   isCurrentUser: (userId?: string) => boolean;
   isAuthDisabled: boolean;
@@ -20,6 +21,7 @@ const AuthContext = createContext<AuthContextType>({
   error: null,
   login: async () => {},
   logout: () => {},
+  refreshUser: async () => {},
   isAdmin: () => false,
   isCurrentUser: (userId?: string) => false,
   isAuthDisabled: false,
@@ -92,6 +94,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  // Load the user again after a change to their account, the header shows their name
+  const refreshUser = async () => {
+    setUser(await AuthService.getCurrentUser());
+  };
+
   // Logout function
   const logout = () => {
     AuthService.logout();
@@ -114,6 +121,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     error,
     login,
     logout,
+    refreshUser,
     isAdmin,
     isAuthDisabled,
     isCurrentUser,

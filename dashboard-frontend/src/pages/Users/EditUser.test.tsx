@@ -1,5 +1,7 @@
 import { createRoot, Root } from 'react-dom/client';
+import { HashRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import Header from '../../components/header/Header';
 import { AuthProvider } from '../../contexts/AuthContext';
 import UsersPage from './Users';
 
@@ -69,9 +71,12 @@ beforeEach(() => {
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
   root.render(
-    <AuthProvider>
-      <UsersPage />
-    </AuthProvider>,
+    <HashRouter>
+      <AuthProvider>
+        <Header />
+        <UsersPage />
+      </AuthProvider>
+    </HashRouter>,
   );
 });
 
@@ -105,5 +110,14 @@ describe('the form to edit a user', () => {
     await save();
 
     expect(users[0]).toMatchObject({ lastname: 'Hopper', role: 'admin' });
+  });
+
+  it('shows the new name of the admin in the header', async () => {
+    await find('nav', 'GM');
+    await edit(ADMIN);
+    await type('lastname', 'Hopper');
+    await save();
+
+    await find('nav', 'GH');
   });
 });

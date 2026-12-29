@@ -93,7 +93,7 @@ const UsersPage: React.FC = () => {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [menuPosition, setMenuPosition] = useState({ top: 0, right: 0 });
   const menuRef = useRef<HTMLDivElement>(null);
-  const { isCurrentUser } = useAuth();
+  const { isCurrentUser, refreshUser } = useAuth();
   const isOwnAccount = isCurrentUser(editingUser?.id);
 
   const roleOptions = [
@@ -196,6 +196,7 @@ const UsersPage: React.FC = () => {
       // Refresh the users list
       const fetchedUsers = await AuthService.getAllUsers();
       setUsers(fetchedUsers);
+      if (isOwnAccount) await refreshUser();
     } catch (err) {
       console.error('Failed to update user:', err);
       setError('Failed to update user. Please try again.');
