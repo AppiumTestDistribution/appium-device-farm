@@ -359,6 +359,16 @@ describe('Cleanup Builds - Sequential Delete Operations', () => {
     });
   });
 
+  describe('Speed', () => {
+    it('should find the logs of a session without reading all logs', async () => {
+      // SQLite does this for each session that is deleted
+      const plan = await testPrisma.$queryRaw<{ detail: string }[]>`
+        EXPLAIN QUERY PLAN SELECT * FROM SessionLog WHERE session_id = 'any'`;
+
+      expect(plan.map(({ detail }) => detail).join()).to.contain('USING INDEX');
+    });
+  });
+
   describe('Data Integrity', () => {
     it('should maintain referential integrity during sequential deletes', async () => {
       const build = await testPrisma.build.create({
