@@ -3,7 +3,6 @@ import { NextFunction, Request, Response, Router } from 'express';
 import fs from 'fs';
 import _ from 'lodash';
 import multer from 'multer';
-import os from 'os';
 import path from 'path';
 import formdata from 'form-data';
 import {
@@ -35,14 +34,11 @@ interface ErrorResponse {
   error: true;
   message: string;
 }
-const uploadDir = path.join(os.homedir(), '.cache', 'appium-device-farm', 'assets');
 
 const storage = multer.diskStorage({
   destination: (req: any, file: any, cb: any) => {
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir);
-    }
-    cb(null, uploadDir);
+    fs.mkdirSync(config.appsPath, { recursive: true });
+    cb(null, config.appsPath);
   },
   filename: (req: any, file: any, cb: any) => {
     if (file.originalname === 'wda-resign.ipa') {
@@ -275,8 +271,8 @@ async function deleteUploadedApp(request: Request, response: Response) {
   const app = await prisma.appInformation.delete({
     where: { id: filteredFile?.id },
   });
-  const fileToDelete = path.join(os.homedir(), '.cache', 'appium-device-farm', 'assets', fileName);
-  fs.unlinkSync(fileToDelete);
+  // Older versions ignored DEVICE_FARM_HOME here, so the file of an old upload can be missing
+  fs.rmSync(path.join(config.appsPath, fileName), { force: true });
   response.json(app);
 }
 
@@ -665,20 +661,14 @@ async function handleFileUpload(req: any, res: Response) {
   console.log('storage location is ', req.hostname + '/' + req.file.path);
   const devices = (await ATDRepository.DeviceModel).chain().find({ platform: 'ios' }).data();
   const uniqByHost = _.uniqBy(devices, 'host');
-  const pathToUploadApp = path.join(
-    os.homedir(),
-    '.cache',
-    'appium-device-farm',
-    'assets',
-    'wda-resign.ipa',
-  );
+  const pathToUploadApp = path.join(config.appsPath, 'wda-resign.ipa');
   const asyncCall = async (device: IDevice) => {
     if (device.nodeId !== DevicePlugin.NODE_ID) {
       console.log('Uploading WDA to remote machines');
       await uploadFileRemote(pathToUploadApp, device);
     }
   };
-  if (uniqByHost && uniqByHost.length > 0) {
+  if (uniqByHost && uniqByHost.length > 0 && fs.existsSync(pathToUploadApp)) {
     await Promise.all(uniqByHost.map((device: IDevice) => asyncCall(device)));
   }
   if (req.file) {
