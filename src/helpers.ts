@@ -9,6 +9,7 @@ import ora from 'ora';
 import os from 'os';
 import path from 'path';
 import tcpPortUsed from 'tcp-port-used';
+import { config } from './config';
 import Cloud from './enums/Cloud';
 import { IDevice } from './interfaces/IDevice';
 import log from './logger';
@@ -139,7 +140,7 @@ export function isMac() {
 }
 
 export function cachePath(folder: string) {
-  return path.join(os.homedir(), '.cache', 'appium-device-farm', folder);
+  return path.join(config.cacheDir, folder);
 }
 export function isWindows() {
   return os.type() === 'win32';
