@@ -162,6 +162,29 @@ class AuthService {
     this.setAuthHeader();
   }
 
+  /**
+   * Calls back when the server stops accepting the login while the dashboard is open, for example
+   * because it has restarted. Returns the function that ends this.
+   */
+  public onLoginExpired(callback: () => void): () => void {
+    const token = this.getToken();
+    apiClient.setUnauthorizedHandler(async () => {
+      // The server also answers 401 when the user lacks a permission, so ask about the login itself
+      const response = await apiClient.makeRawGETRequest('/auth/me');
+      if (response.status !== 401) {
+        return;
+      }
+      const storedToken = this.getToken();
+      if (storedToken && storedToken !== token) {
+        // Another tab has logged in again, so start over with its login
+        window.location.reload();
+      } else {
+        callback();
+      }
+    });
+    return () => apiClient.setUnauthorizedHandler(null);
+  }
+
   // Check if user is authenticated
   public isAuthenticated(): boolean {
     return !!this.getToken();

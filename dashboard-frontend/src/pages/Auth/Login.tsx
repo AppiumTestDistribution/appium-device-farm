@@ -1,22 +1,20 @@
-import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
 import LoginForm from '../../components/auth/LoginForm';
 import { useAuth } from '../../contexts/AuthContext';
 
 const Login: React.FC = () => {
-  const navigate = useNavigate();
+  const location = useLocation();
   const { user, loading } = useAuth();
-
-  useEffect(() => {
-    // If user is already authenticated, redirect to home page
-    if (!loading && user) {
-      navigate('/device-farm/#/');
-    }
-  }, [navigate, user, loading]);
 
   // Show nothing while loading
   if (loading) {
     return null;
+  }
+
+  // If user is already authenticated, redirect to the page that asked for the login
+  if (user) {
+    return <Navigate to={location.state?.from ?? '/device-farm/#/'} replace />;
   }
 
   return <LoginForm />;

@@ -83,6 +83,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } else {
         setUser(response.user);
       }
+      // The server may have started to require a login after the page was opened
+      setIsAuthDisabled(false);
     } catch (err) {
       console.log(err);
       setError('Invalid username or password');
@@ -97,6 +99,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     AuthService.logout();
     setUser(null);
   };
+
+  // Without a user, ProtectedRoute opens the login page
+  useEffect(() => {
+    if (user) {
+      return AuthService.onLoginExpired(logout);
+    }
+  }, [user]);
 
   // Check if user is admin
   const isAdmin = () => {
