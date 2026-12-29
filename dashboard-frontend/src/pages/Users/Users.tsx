@@ -599,18 +599,16 @@ const UsersPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-200 mb-1.5 text-left">
-                    Username
+                    Username (cannot be changed)
                   </label>
                   <input
                     type="text"
                     name="username"
                     value={formData.username || ''}
-                    onChange={handleInputChange}
-                    required
+                    disabled
                     className={`w-full px-4 py-2.5 bg-gray-800/30 border ${
                       formErrors.username ? 'border-red-500' : 'border-gray-700/30'
-                    } rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-blue-500/30 focus:border-transparent transition-all duration-200 text-left placeholder:text-sm placeholder:text-gray-500 text-sm`}
-                    placeholder="Enter username *"
+                    } rounded-lg text-white text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed`}
                   />
                   {formErrors.username && (
                     <p className="mt-1 text-sm text-red-500 text-left">{formErrors.username}</p>

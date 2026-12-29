@@ -132,4 +132,11 @@ describe('the form to edit a user', () => {
 
     expect(container.textContent).not.toContain('First name is required');
   });
+
+  it('shows the username, but does not offer to change it', async () => {
+    await edit(USER);
+
+    const username = await find('input[name="username"]');
+    expect(username).toMatchObject({ value: 'ada', disabled: true });
+  });
 });
