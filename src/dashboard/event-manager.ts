@@ -225,7 +225,8 @@ export class DashboardEventManager {
   }
 
   private isSuccessfulResponse(parsedResponse: any): boolean {
-    return parsedResponse && !!parsedResponse.error ? false : true;
+    // W3C errors are sent inside the value: { value: { error: 'no such element', message: '...' } }
+    return !parsedResponse?.error && typeof parsedResponse?.value?.error !== 'string';
   }
 
   private prepareCapabilities(
