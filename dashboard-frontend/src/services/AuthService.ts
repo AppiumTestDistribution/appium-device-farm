@@ -90,16 +90,17 @@ class AuthService {
     lastname: string,
     role: string,
   ): Promise<User> {
-    try {
-      const response = await apiClient.makePOSTRequest(
-        '/users',
-        {},
-        { username, password, firstname, lastname, role },
-      );
-      return response;
-    } catch (error) {
-      throw new Error('Error registering user');
+    const response = await apiClient.makePOSTRequest(
+      '/users',
+      {},
+      { username, password, firstname, lastname, role },
+    );
+    if (response instanceof Response) {
+      // The server says why it refuses a user, for example because the username is taken
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message || `HTTP ${response.status}`);
     }
+    return response;
   }
 
   // Get current user
