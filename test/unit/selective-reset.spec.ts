@@ -311,18 +311,36 @@ describe('Selective reset', () => {
     });
   }
 
-  it('deletes nothing and explains the setup when the database is outdated', async () => {
-    createFiles();
-    await createRows();
-    await withDatabase((db) => db.$executeRawUnsafe('DROP TABLE "DeviceTags"'));
-    const filesBefore = listFiles();
+  for (const { command, missing, change } of [
+    {
+      command: 'reset-preserve-teams',
+      missing: 'table to clear',
+      change: 'DROP TABLE "DeviceTags"',
+    },
+    {
+      command: 'reset-sessions-only',
+      missing: 'table to keep',
+      change: 'DROP TABLE "ApiToken"',
+    },
+    {
+      command: 'reset-sessions-only',
+      missing: 'column',
+      change: 'ALTER TABLE "AppInformation" DROP COLUMN "appBundleId"',
+    },
+  ]) {
+    it(`${command} deletes nothing when the database is outdated and has no ${missing}`, async () => {
+      createFiles();
+      await createRows();
+      await withDatabase((db) => db.$executeRawUnsafe(change));
+      const filesBefore = listFiles();
 
-    const { status, output } = run('reset-preserve-teams');
+      const { status, output } = run(command);
 
-    expect(status, output).to.equal(1);
-    expect(output).to.contain('is empty or outdated');
-    expect(output).to.contain('appium plugin run device-farm setup');
-    expect(await withDatabase((db) => db.session.count())).to.equal(1);
-    expect(listFiles()).to.have.members(filesBefore);
-  });
+      expect(status, output).to.equal(1);
+      expect(output).to.contain('is empty or outdated');
+      expect(output).to.contain('appium plugin run device-farm setup');
+      expect(await withDatabase((db) => db.session.count())).to.equal(1);
+      expect(listFiles()).to.have.members(filesBefore);
+    });
+  }
 });

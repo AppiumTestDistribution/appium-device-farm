@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import fs from 'fs';
+import _ from 'lodash';
 import path from 'path';
 import { config } from '../config';
 import { prisma } from '../prisma';
@@ -28,10 +29,11 @@ export async function selectiveReset(options: ResetOptions) {
   }
 
   try {
+    await checkSchema();
     // All or nothing, so that a failure does not leave the data half cleared
     await prisma.$transaction(getDeleteOperations(options));
   } catch (error) {
-    if (!isMissingTableError(error)) {
+    if (!isOutdatedDatabaseError(error)) {
       throw error;
     }
     reportUnusableDatabase(`The database at ${databaseFile} is empty or outdated.`);
@@ -42,6 +44,17 @@ export async function selectiveReset(options: ResetOptions) {
 
   removeFiles(options);
   console.log('Selective reset completed successfully!');
+}
+
+/**
+ * Fails if any table or column is missing. An outdated database can still have all the tables to
+ * clear, so deleting from them would not fail.
+ */
+async function checkSchema() {
+  for (const model of Object.values(Prisma.ModelName)) {
+    // Selects every column, but no rows, because nothing matches an empty OR
+    await (prisma as any)[_.lowerFirst(model)].findFirst({ where: { OR: [] } });
+  }
 }
 
 /**
@@ -124,8 +137,11 @@ function removeEntries(folder: string, shouldRemove: (entry: fs.Dirent) => boole
   }
 }
 
-function isMissingTableError(error: unknown) {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2021';
+function isOutdatedDatabaseError(error: unknown) {
+  // P2021: a table does not exist, P2022: a column does not exist
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError && ['P2021', 'P2022'].includes(error.code)
+  );
 }
 
 function reportUnusableDatabase(reason: string) {
