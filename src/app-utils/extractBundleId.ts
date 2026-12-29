@@ -4,15 +4,12 @@ import archiver from 'archiver';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import AppInfosCache from './appInfoIOS';
+import { config } from '../config';
 import log from '../logger';
 import path from 'path';
-import os from 'os';
 
-function getFilePath(fileName: string) {
-  return path.join(os.homedir(), '.cache', 'appium-device-farm', 'assets', fileName);
-}
-const ipaPath = getFilePath('wda-resign.ipa');
-const zipPath = getFilePath('wda-resign.zip');
+const ipaPath = path.join(config.appsPath, 'wda-resign.ipa');
+const zipPath = path.join(config.appsPath, 'wda-resign.zip');
 
 async function createZip() {
   const output = fs.createWriteStream(zipPath);
