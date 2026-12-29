@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from 'flowbite-react';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import deviceFarmLogo from '../../assets/device-farm-logo.png';
 
@@ -10,7 +9,6 @@ const LoginForm: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [activeScreen, setActiveScreen] = useState(0); // 0: Login, 1: Dashboard, 2: Details
   const [showClickEffect, setShowClickEffect] = useState(false);
-  const navigate = useNavigate();
   const { login, error } = useAuth();
 
   useEffect(() => {
@@ -64,7 +62,6 @@ const LoginForm: React.FC = () => {
 
     try {
       await login(username, password);
-      navigate('/device-farm/#/');
     } catch (err) {
       // Error is handled by the login function
     } finally {

@@ -2,9 +2,15 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 class ApiClient {
   private static JWT_TOKEN: string | null = null;
+  private static unauthorizedHandler: (() => Promise<void>) | null = null;
 
   public setToken(token: string | null) {
     ApiClient.JWT_TOKEN = token;
+  }
+
+  /** The handler runs on every 401, before the caller of the request gets the response. */
+  public setUnauthorizedHandler(handler: (() => Promise<void>) | null) {
+    ApiClient.unauthorizedHandler = handler;
   }
 
   private addDefaultHeaders(defaultHeader: Record<string, any>) {
@@ -66,11 +72,24 @@ class ApiClient {
     return formattedUrl;
   }
 
-  private jsonResult(response: Response) {
+  private async jsonResult(response: Response) {
+    await ApiClient.handleUnauthorized(response);
     if (!response.ok) {
       return response;
     }
     return response.json();
+  }
+
+  private static async handleUnauthorized(response: Response) {
+    if (response.status === 401) {
+      await ApiClient.unauthorizedHandler?.();
+    }
+    return response;
+  }
+
+  /** Hands back the raw response and does not call the handler for a 401. */
+  public makeRawGETRequest(url: string) {
+    return fetch(this.formatUrl(url), { headers: this.addDefaultHeaders({}) });
   }
 
   public async makeStreamRequest(
@@ -86,7 +105,7 @@ class ApiClient {
         Accept: 'text/plain',
       },
       signal: abortController?.signal,
-    });
+    }).then(ApiClient.handleUnauthorized);
   }
 }
 
