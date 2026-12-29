@@ -54,6 +54,12 @@ const ApiTokens: React.FC = () => {
     fetchTokens();
   }, []);
 
+  const openModal = () => {
+    setShowModal(true);
+    setCreatedToken(null);
+    setError('');
+  };
+
   const handleCreate = async () => {
     setError('');
     if (!newTokenName.trim()) {
@@ -71,7 +77,7 @@ const ApiTokens: React.FC = () => {
       setNewTokenExpiry('');
       fetchTokens();
     } catch (e) {
-      setError('Failed to create token');
+      setError(`Failed to create token: ${(e as Error).message}`);
     }
     setLoading(false);
   };
@@ -213,11 +219,7 @@ const ApiTokens: React.FC = () => {
         <div className="flex items-center justify-center gap-2">
           <button
             className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-1 px-4 rounded shadow transition"
-            onClick={() => {
-              setShowModal(true);
-              setCreatedToken(null);
-              setError('');
-            }}
+            onClick={openModal}
           >
             Generate New Token
           </button>
@@ -266,7 +268,7 @@ const ApiTokens: React.FC = () => {
                         </div>
                         <button
                           className="mt-2 px-5 py-2 rounded bg-blue-600 text-white font-semibold hover:bg-blue-700 transition"
-                          onClick={() => setShowModal(true)}
+                          onClick={openModal}
                         >
                           Generate your first Identity Token
                         </button>
