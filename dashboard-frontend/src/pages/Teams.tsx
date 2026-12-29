@@ -23,6 +23,7 @@ const Teams: React.FC = () => {
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isUserModalOpen, setIsUserModalOpen] = useState<boolean>(false);
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState<boolean>(false);
@@ -75,6 +76,7 @@ const Teams: React.FC = () => {
         name: teamToEdit.name,
         description: teamToEdit.description,
       });
+      setFormError(null);
       setIsModalOpen(true);
     }
   };
@@ -86,6 +88,7 @@ const Teams: React.FC = () => {
       // Set selected users based on existing team members
       const existingMemberIds = teamToEdit.teamMembers?.map((member) => member.userId) || [];
       setSelectedUsers(existingMemberIds);
+      setFormError(null);
       setIsUserModalOpen(true);
     }
   };
@@ -100,6 +103,7 @@ const Teams: React.FC = () => {
         // Set selected devices based on existing team device allocations
         const existingDeviceIds = teamToEdit.teamDevices?.map((device) => device.deviceId) || [];
         setSelectedDevices(existingDeviceIds);
+        setFormError(null);
         setIsDeviceModalOpen(true);
       } catch (err) {
         console.error('Failed to fetch devices:', err);
@@ -140,6 +144,23 @@ const Teams: React.FC = () => {
     setSelectedUsers(selectedOptions);
   };
 
+  const refreshTeams = async () => {
+    try {
+      setTeams(await TeamsService.getAll());
+    } catch (err) {
+      console.error('Failed to fetch teams:', err);
+      setError('Failed to fetch teams. Please try again later.');
+    }
+  };
+
+  /** The form stays open, so nothing that was entered is lost */
+  const showFormError = (what: string, err: unknown) => {
+    console.error(`Failed to save ${what}:`, err);
+    setFormError(`Failed to save ${what}: ${(err as Error).message}`);
+    // The list can be out of date, or the server has saved a part of the change
+    TeamsService.getAll().then(setTeams, console.error);
+  };
+
   const handleSave = async () => {
     try {
       if (editingTeam) {
@@ -153,12 +174,9 @@ const Teams: React.FC = () => {
         });
       }
       handleCloseModal();
-      // Refresh the teams list
-      const fetchedTeams = await TeamsService.getAll();
-      setTeams(fetchedTeams);
+      await refreshTeams();
     } catch (err) {
-      console.error('Failed to save team:', err);
-      setError('Failed to save team. Please try again.');
+      showFormError('team', err);
     }
   };
 
@@ -174,13 +192,10 @@ const Teams: React.FC = () => {
 
         await TeamsService.manageMembers(editingTeam.id, usersToAdd, usersToRemove);
         handleCloseUserModal();
-        // Refresh the teams list
-        const fetchedTeams = await TeamsService.getAll();
-        setTeams(fetchedTeams);
+        await refreshTeams();
       }
     } catch (err) {
-      console.error('Failed to save team members:', err);
-      setError('Failed to save team members. Please try again.');
+      showFormError('team members', err);
     }
   };
 
@@ -197,13 +212,10 @@ const Teams: React.FC = () => {
         // Call the API to manage devices
         await TeamsService.manageDevices(editingTeam.id, devicesToAdd, devicesToRemove);
         handleCloseDeviceModal();
-        // Refresh the teams list
-        const fetchedTeams = await TeamsService.getAll();
-        setTeams(fetchedTeams);
+        await refreshTeams();
       }
     } catch (err) {
-      console.error('Failed to save team devices:', err);
-      setError('Failed to save team devices. Please try again.');
+      showFormError('team devices', err);
     }
   };
 
@@ -320,6 +332,10 @@ const Teams: React.FC = () => {
     }
   };
 
+  const formErrorMessage = formError && (
+    <p className="mt-6 text-sm text-red-400 text-left">{formError}</p>
+  );
+
   if (loading) {
     return <div className="p-8 text-center text-gray-400">Loading teams...</div>;
   }
@@ -340,6 +356,7 @@ const Teams: React.FC = () => {
           onClick={() => {
             setEditingTeam(null);
             setFormData({});
+            setFormError(null);
             setIsModalOpen(true);
           }}
           className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
@@ -509,6 +526,8 @@ const Teams: React.FC = () => {
               </div>
             </div>
 
+            {formErrorMessage}
+
             <div className="flex justify-end space-x-3 mt-8">
               <button
                 onClick={handleCloseModal}
@@ -625,6 +644,8 @@ const Teams: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {formErrorMessage}
 
             <div className="flex justify-between items-center mt-8">
               <div className="text-sm text-gray-400">
@@ -785,6 +806,8 @@ const Teams: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {formErrorMessage}
 
             <div className="flex justify-between items-center mt-8">
               <div className="text-sm text-gray-400">

@@ -1,6 +1,7 @@
 import axios from 'axios';
 import DeviceFarmApiService from '../api-service';
 import apiClient from '../api-service/api-client';
+import { throwIfRefused } from '../api-service/throw-if-refused';
 import { User } from './AuthService';
 
 export interface TeamMember {
@@ -36,66 +37,31 @@ export interface Team {
 
 class TeamsService {
   public async getAll(): Promise<Team[]> {
-    try {
-      const response = await apiClient.makeGETRequest('/teams', {});
-      return response;
-    } catch (error) {
-      throw new Error('Error getting all teams');
-    }
+    return throwIfRefused(await apiClient.makeGETRequest('/teams', {}));
   }
 
   public async create(team: Pick<Team, 'name' | 'description'>): Promise<Team> {
-    try {
-      const response = await apiClient.makePOSTRequest('/teams', {}, team);
-      return response;
-    } catch (error) {
-      throw new Error('Error Saving teams');
-    }
+    return throwIfRefused(await apiClient.makePOSTRequest('/teams', {}, team));
   }
 
   public async updateTeam(teamId: string, team: Partial<Team>): Promise<Team> {
-    try {
-      const response = await apiClient.makePUTRequest(`/teams/${teamId}`, {}, team);
-      return response;
-    } catch (error) {
-      throw new Error('Error updating team');
-    }
+    return throwIfRefused(await apiClient.makePUTRequest(`/teams/${teamId}`, {}, team));
   }
 
   public async manageMembers(teamId: string, add: string[], remove: string[]): Promise<Team> {
-    try {
-      const response = await apiClient.makePOSTRequest(
-        `/teams/${teamId}/members`,
-        {},
-        { add, remove },
-      );
-      return response;
-    } catch (error) {
-      throw new Error('Error Saving teams');
-    }
+    return throwIfRefused(
+      await apiClient.makePOSTRequest(`/teams/${teamId}/members`, {}, { add, remove }),
+    );
   }
 
   public async manageDevices(teamId: string, add: string[], remove: string[]): Promise<Team> {
-    try {
-      const response = await apiClient.makePOSTRequest(
-        `/teams/${teamId}/devices`,
-        {},
-        { add, remove },
-      );
-      return response;
-    } catch (error) {
-      throw new Error('Error Saving teams');
-    }
+    return throwIfRefused(
+      await apiClient.makePOSTRequest(`/teams/${teamId}/devices`, {}, { add, remove }),
+    );
   }
 
   public async deleteTeam(teamId: string): Promise<void> {
-    try {
-      await apiClient.makeDELETERequest(`/teams/${teamId}`);
-    } catch (error) {
-      throw new Error(
-        `Error deleting team: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      );
-    }
+    await throwIfRefused(await apiClient.makeDELETERequest(`/teams/${teamId}`));
   }
 }
 

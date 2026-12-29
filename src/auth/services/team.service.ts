@@ -111,6 +111,11 @@ export class TeamService {
         throw new Error('Team not found');
       }
 
+      // Check if another team has the name
+      if (name && (await prisma.team.findFirst({ where: { name, id: { not: teamId } } }))) {
+        throw new Error('Team already exists');
+      }
+
       // Update team
       const updatedTeam = await prisma.team.update({
         where: { id: teamId },
@@ -132,6 +137,15 @@ export class TeamService {
    */
   async deleteTeam(teamId: string) {
     try {
+      // Check if team exists
+      const team = await prisma.team.findUnique({
+        where: { id: teamId },
+      });
+
+      if (!team) {
+        throw new Error('Team not found');
+      }
+
       await prisma.team.delete({
         where: { id: teamId },
       });
