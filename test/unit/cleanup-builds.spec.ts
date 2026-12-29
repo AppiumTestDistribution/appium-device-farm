@@ -402,6 +402,7 @@ describe('Cleanup Builds - Sequential Delete Operations', () => {
         data: ids.map((id) => ({
           id,
           buildId: build.id,
+          createdAt,
           deviceUdid: 'any',
           devicePlatform: 'android',
           deviceVersion: '10',
