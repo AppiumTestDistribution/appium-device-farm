@@ -138,7 +138,8 @@ const UsersPage: React.FC = () => {
     if (!data.firstname?.trim()) errors.firstname = 'First name is required';
     if (!data.lastname?.trim()) errors.lastname = 'Last name is required';
     if (!data.username?.trim()) errors.username = 'Username is required';
-    if (!data.password?.trim()) errors.password = 'Password is required';
+    // The password can be left empty, the user then keeps the current one
+    if (data.password && !data.password.trim()) errors.password = 'Password cannot be only spaces';
     if (!data.role?.trim()) errors.role = 'Role is required';
     return errors;
   };
@@ -617,11 +618,11 @@ const UsersPage: React.FC = () => {
                     name="password"
                     value={formData.password || ''}
                     onChange={handleInputChange}
-                    required
+                    autoComplete="new-password"
                     className={`w-full px-4 py-2.5 bg-gray-800/30 border ${
                       formErrors.password ? 'border-red-500' : 'border-gray-700/30'
                     } rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-blue-500/30 focus:border-transparent transition-all duration-200 text-left placeholder:text-sm placeholder:text-gray-500 text-sm`}
-                    placeholder="Enter password *"
+                    placeholder="Leave empty to keep it unchanged"
                   />
                   {formErrors.password && (
                     <p className="mt-1 text-sm text-red-500 text-left">{formErrors.password}</p>
