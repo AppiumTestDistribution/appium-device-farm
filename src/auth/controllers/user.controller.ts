@@ -79,16 +79,24 @@ export class UserController {
       }
 
       /**
-       * Only admins can update roles, and users can only update their own profile
+       * Only admins can update others, and nobody can change their own role. The Users page sends
+       * the role with every update, so it is fine to send the own role unchanged.
        */
+      const isOwnProfile = id === currentUser?.userId;
       if (
-        (currentUser?.role !== 'admin' && id !== currentUser?.userId) ||
-        (id == currentUser?.userId && !!role)
+        (currentUser?.role !== 'admin' && !isOwnProfile) ||
+        (isOwnProfile && role !== undefined && role !== currentUser?.role)
       ) {
-        return res.status(401).json({ message: 'You do not have permission to update the role' });
+        return res.status(403).json({ message: 'You do not have permission to update the role' });
       }
 
-      await userService.updateUser(id, { firstname, lastname, role, password });
+      await userService.updateUser(id, {
+        firstname,
+        lastname,
+        // The own role is never saved, that could undo a change another admin has just made
+        role: isOwnProfile ? undefined : role,
+        password,
+      });
       return res.status(200).json({ message: 'User details updated successfully' });
     } catch (error: any) {
       log.error(`Error updating user: ${error}`);

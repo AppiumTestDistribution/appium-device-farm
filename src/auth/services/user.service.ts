@@ -265,7 +265,7 @@ export class UserService {
    */
   async updateUser(
     userId: string,
-    data: Pick<User, 'firstname' | 'lastname' | 'role' | 'password'>,
+    data: Partial<Pick<User, 'firstname' | 'lastname' | 'role' | 'password'>>,
   ) {
     try {
       if (data.password) {
