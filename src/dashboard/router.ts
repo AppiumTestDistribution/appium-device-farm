@@ -84,7 +84,7 @@ async function getBuilds(request: Request, response: Response) {
   response.json(builds);
 }
 
-async function cleanupBuilds(request: Request, response: Response) {
+export async function cleanupBuilds(request: Request, response: Response) {
   try {
     const { retentionDays } = request.body;
 
@@ -124,7 +124,7 @@ async function cleanupBuilds(request: Request, response: Response) {
       select: { id: true, name: true, createdAt: true },
     });
 
-    log.info(`Found ${buildsToDelete.length} builds to delete`);
+    log.info(`Found ${buildsToDelete.length} old builds`);
 
     if (buildsToDelete.length === 0 && allBuilds.length > 0) {
       const oldestBuild = allBuilds[0];
@@ -138,7 +138,7 @@ async function cleanupBuilds(request: Request, response: Response) {
 
     if (buildsToDelete.length > 0) {
       log.info(
-        `Builds to delete: ${buildsToDelete.map((b) => `${b.id} (created: ${b.createdAt.toISOString()})`).join(', ')}`,
+        `Old builds: ${buildsToDelete.map((b) => `${b.id} (created: ${b.createdAt.toISOString()})`).join(', ')}`,
       );
     }
 
@@ -158,8 +158,9 @@ async function cleanupBuilds(request: Request, response: Response) {
       });
     }
 
+    // Sessions with the same build name share one build, so an old build can have recent sessions
     const sessionsToDelete = await prisma.session.findMany({
-      where: { buildId: { in: buildIdsToDelete } },
+      where: { buildId: { in: buildIdsToDelete }, createdAt: { lt: retentionDate } },
       select: { id: true },
     });
     const sessionIdsToDelete = sessionsToDelete.map((s) => s.id);
@@ -200,7 +201,7 @@ async function cleanupBuilds(request: Request, response: Response) {
 
     try {
       deletedSessions = await prisma.session.deleteMany({
-        where: { buildId: { in: buildIdsToDelete } },
+        where: { buildId: { in: buildIdsToDelete }, createdAt: { lt: retentionDate } },
       });
       log.info(`Deleted ${deletedSessions.count} sessions`);
     } catch (error) {
@@ -212,7 +213,7 @@ async function cleanupBuilds(request: Request, response: Response) {
 
     try {
       deletedBuilds = await prisma.build.deleteMany({
-        where: { id: { in: buildIdsToDelete } },
+        where: { id: { in: buildIdsToDelete }, sessions: { none: {} } },
       });
       log.info(`Deleted ${deletedBuilds.count} builds`);
     } catch (error) {
