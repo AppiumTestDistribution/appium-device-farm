@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AuthService, { User } from '../../services/AuthService';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   FiEdit,
   FiTrash2,
@@ -18,7 +19,8 @@ const CustomSelect: React.FC<{
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
   label: string;
-}> = ({ value, onChange, options, label }) => {
+  disabled?: boolean;
+}> = ({ value, onChange, options, label, disabled = false }) => {
   const [isOpen, setIsOpen] = useState(false);
   const selectRef = useRef<HTMLDivElement>(null);
 
@@ -39,8 +41,10 @@ const CustomSelect: React.FC<{
     <div className="relative" ref={selectRef}>
       <label className="block text-sm font-medium text-gray-200 mb-1.5 text-left">{label}</label>
       <div
-        className="w-full px-4 py-2.5 bg-gray-800/30 border border-gray-700/30 rounded-lg text-white cursor-pointer flex items-center justify-between hover:border-gray-600/30 transition-all duration-200"
-        onClick={() => setIsOpen(!isOpen)}
+        className={`w-full px-4 py-2.5 bg-gray-800/30 border border-gray-700/30 rounded-lg text-white flex items-center justify-between transition-all duration-200 ${
+          disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-gray-600/30'
+        }`}
+        onClick={() => setIsOpen(!disabled && !isOpen)}
       >
         <span className="text-left">{selectedOption?.label || 'Select role'}</span>
         <FiChevronDown
@@ -89,6 +93,8 @@ const UsersPage: React.FC = () => {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [menuPosition, setMenuPosition] = useState({ top: 0, right: 0 });
   const menuRef = useRef<HTMLDivElement>(null);
+  const { isCurrentUser, refreshUser } = useAuth();
+  const isOwnAccount = isCurrentUser(editingUser?.id);
 
   const roleOptions = [
     { value: 'user', label: 'User' },
@@ -131,6 +137,7 @@ const UsersPage: React.FC = () => {
     setIsModalOpen(false);
     setEditingUser(null);
     setFormData({});
+    setFormErrors({});
   };
 
   const validateForm = (data: Partial<User> & { password?: string }) => {
@@ -182,13 +189,15 @@ const UsersPage: React.FC = () => {
       await AuthService.updateUser(editingUser.id, {
         firstname: formData.firstname || '',
         lastname: formData.lastname || '',
-        role: formData.role || 'user',
+        // Nobody can change their own role, the server refuses that
+        role: isOwnAccount ? undefined : formData.role || 'user',
         password: formData.password || undefined,
       });
       handleCloseModal();
       // Refresh the users list
       const fetchedUsers = await AuthService.getAllUsers();
       setUsers(fetchedUsers);
+      if (isOwnAccount) await refreshUser();
     } catch (err) {
       console.error('Failed to update user:', err);
       setError('Failed to update user. Please try again.');
@@ -590,18 +599,16 @@ const UsersPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-200 mb-1.5 text-left">
-                    Username
+                    Username (cannot be changed)
                   </label>
                   <input
                     type="text"
                     name="username"
                     value={formData.username || ''}
-                    onChange={handleInputChange}
-                    required
+                    disabled
                     className={`w-full px-4 py-2.5 bg-gray-800/30 border ${
                       formErrors.username ? 'border-red-500' : 'border-gray-700/30'
-                    } rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-blue-500/30 focus:border-transparent transition-all duration-200 text-left placeholder:text-sm placeholder:text-gray-500 text-sm`}
-                    placeholder="Enter username *"
+                    } rounded-lg text-white text-left text-sm disabled:opacity-50 disabled:cursor-not-allowed`}
                   />
                   {formErrors.username && (
                     <p className="mt-1 text-sm text-red-500 text-left">{formErrors.username}</p>
@@ -633,7 +640,8 @@ const UsersPage: React.FC = () => {
                 value={formData.role || ''}
                 onChange={(value) => setFormData((prev) => ({ ...prev, role: value }))}
                 options={roleOptions}
-                label="Role"
+                label={isOwnAccount ? 'Role (you cannot change your own role)' : 'Role'}
+                disabled={isOwnAccount}
               />
             </div>
 
