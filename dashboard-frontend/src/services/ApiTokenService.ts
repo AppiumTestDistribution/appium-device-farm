@@ -1,4 +1,5 @@
 import apiClient from '../api-service/api-client';
+import { throwIfRefused } from '../api-service/throw-if-refused';
 
 // API Token interface
 export interface ApiToken {
@@ -21,12 +22,7 @@ class ApiTokenService {
    * Create a new API token
    */
   public async createApiToken(data: CreateApiTokenRequest): Promise<ApiToken> {
-    try {
-      const response = await apiClient.makePOSTRequest('/api-tokens', {}, data);
-      return response;
-    } catch (error) {
-      throw new Error('Error creating API token');
-    }
+    return throwIfRefused(await apiClient.makePOSTRequest('/api-tokens', {}, data));
   }
 
   /**
