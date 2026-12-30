@@ -144,9 +144,9 @@ export class TeamService {
   }
 
   /**
-   * Add users to team
+   * Add users to team and remove others, or change nothing if one of them cannot be added
    */
-  async addUserToTeam(userIds: string[], teamId: string) {
+  async addUserToTeam(userIds: string[], teamId: string, removedUserIds: string[]) {
     try {
       // Check if users exist
       const users = await prisma.user.findMany({
@@ -166,10 +166,10 @@ export class TeamService {
         throw new Error('Team not found');
       }
 
-      // Check for existing memberships
+      // Check for existing memberships, except those that are removed now
       const existingMemberships = await prisma.teamMember.findMany({
         where: {
-          userId: { in: userIds },
+          userId: { in: userIds.filter((id) => !removedUserIds.includes(id)) },
           teamId,
         },
       });
@@ -181,13 +181,18 @@ export class TeamService {
         );
       }
 
-      // Add users to team
-      const teamMembers = await prisma.teamMember.createMany({
-        data: userIds.map((userId) => ({
-          userId,
-          teamId,
-        })),
-      });
+      // One transaction, so that nobody is removed if the new users cannot be added
+      await prisma.$transaction([
+        prisma.teamMember.deleteMany({
+          where: { teamId, userId: { in: removedUserIds } },
+        }),
+        prisma.teamMember.createMany({
+          data: userIds.map((userId) => ({
+            userId,
+            teamId,
+          })),
+        }),
+      ]);
 
       // Fetch the created team members with their user details
       const createdTeamMembers = await prisma.teamMember.findMany({
@@ -215,31 +220,9 @@ export class TeamService {
   }
 
   /**
-   * Remove user from team
+   * Add devices to team and remove others, or change nothing if one of them cannot be added
    */
-  async removeUserFromTeam(userIds: string[], teamId: string) {
-    try {
-      // Remove users from team
-      await prisma.teamMember.deleteMany({
-        where: {
-          teamId: teamId,
-          userId: {
-            in: userIds,
-          },
-        },
-      });
-
-      return { success: true };
-    } catch (error) {
-      log.error(`Error removing users from team: ${error}`);
-      throw error;
-    }
-  }
-
-  /**
-   * Add devices to team
-   */
-  async addDeviceToTeam(deviceIds: string[], teamId: string) {
+  async addDeviceToTeam(deviceIds: string[], teamId: string, removedDeviceIds: string[]) {
     try {
       // Check if users exist
       const devices = await prisma.device.findMany({
@@ -259,10 +242,10 @@ export class TeamService {
         throw new Error('Team not found');
       }
 
-      // Check for existing devices
+      // Check for existing devices, except those that are removed now
       const existingDevices = await prisma.teamDevice.findMany({
         where: {
-          deviceId: { in: deviceIds },
+          deviceId: { in: deviceIds.filter((id) => !removedDeviceIds.includes(id)) },
           teamId,
         },
       });
@@ -274,13 +257,18 @@ export class TeamService {
         );
       }
 
-      // Add users to team
-      const teamDevices = await prisma.teamDevice.createMany({
-        data: deviceIds.map((deviceId) => ({
-          deviceId,
-          teamId,
-        })),
-      });
+      // One transaction, so that no device is removed if the new ones cannot be added
+      await prisma.$transaction([
+        prisma.teamDevice.deleteMany({
+          where: { teamId, deviceId: { in: removedDeviceIds } },
+        }),
+        prisma.teamDevice.createMany({
+          data: deviceIds.map((deviceId) => ({
+            deviceId,
+            teamId,
+          })),
+        }),
+      ]);
 
       // Fetch the created team members with their user details
       const createdTeamDevices = await prisma.teamDevice.findMany({
@@ -300,28 +288,6 @@ export class TeamService {
       }));
     } catch (error) {
       log.error(`Error adding devices to team: ${error}`);
-      throw error;
-    }
-  }
-
-  /**
-   * Remove Device from team
-   */
-  async removeDeviceFromTeam(deviceIds: string[], teamId: string) {
-    try {
-      // Remove users from team
-      await prisma.teamDevice.deleteMany({
-        where: {
-          teamId: teamId,
-          deviceId: {
-            in: deviceIds,
-          },
-        },
-      });
-
-      return { success: true };
-    } catch (error) {
-      log.error(`Error removing devices from team: ${error}`);
       throw error;
     }
   }
