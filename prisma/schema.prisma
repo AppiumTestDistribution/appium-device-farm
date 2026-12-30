@@ -56,6 +56,9 @@ model SessionLog {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   eventId     String?
+
+  // SQLite looks for the logs of each session that is deleted, without this index it reads all logs
+  @@index([sessionId])
 }
 
 model TestEventJournal {

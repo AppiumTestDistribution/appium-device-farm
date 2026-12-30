@@ -1,10 +1,13 @@
 import { expect } from 'chai';
 import { PrismaClient } from '@prisma/client';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
+import sinon from 'sinon';
 import { v4 as uuidv4 } from 'uuid';
 import { prisma } from '../../src/prisma';
 import { config } from '../../src/config';
+import { cleanupBuilds } from '../../src/dashboard/router';
 
 describe('Cleanup Builds - Sequential Delete Operations', () => {
   let testPrisma: PrismaClient;
@@ -356,6 +359,131 @@ describe('Cleanup Builds - Sequential Delete Operations', () => {
       // Verify no transaction errors occurred
       const remainingLogs = await testPrisma.sessionLog.findMany();
       expect(remainingLogs.length).to.equal(0);
+    });
+  });
+
+  describe('Speed', () => {
+    it('should find the logs of a session without reading all logs', async () => {
+      // SQLite does this for each session that is deleted
+      const plan = await testPrisma.$queryRaw<{ detail: string }[]>`
+        EXPLAIN QUERY PLAN SELECT * FROM SessionLog WHERE session_id = 'any'`;
+
+      expect(plan.map(({ detail }) => detail).join()).to.contain('USING INDEX');
+    });
+  });
+
+  describe('Cleanup request', () => {
+    const SESSIONS = 50;
+    const sandbox = sinon.createSandbox();
+    let assets: string;
+
+    beforeEach(() => {
+      assets = fs.mkdtempSync(path.join(os.tmpdir(), 'device-farm-sessions-'));
+      sandbox.stub(config, 'sessionAssetsPath').value(assets);
+    });
+
+    afterEach(() => {
+      sandbox.restore();
+      fs.rmSync(assets, { recursive: true, force: true });
+    });
+
+    async function createLogs(sessionIds: string[]) {
+      const log = { url: '/any', method: 'POST', title: 'any', response: '{}' };
+      await testPrisma.sessionLog.createMany({
+        data: sessionIds.map((sessionId) => ({ ...log, sessionId })),
+      });
+    }
+
+    async function createBuild(daysOld: number, sessions: number) {
+      const createdAt = new Date(Date.now() - daysOld * 24 * 60 * 60 * 1000);
+      const build = await testPrisma.build.create({ data: { name: 'any', createdAt } });
+      const ids = Array.from({ length: sessions }, () => uuidv4());
+      await testPrisma.session.createMany({
+        data: ids.map((id) => ({
+          id,
+          buildId: build.id,
+          createdAt,
+          deviceUdid: 'any',
+          devicePlatform: 'android',
+          deviceVersion: '10',
+          desiredCapabilities: '{}',
+          sessionCapabilities: '{}',
+          nodeId: 'any',
+          hasLiveVideo: false,
+        })),
+      });
+      await createLogs(ids);
+      for (const id of ids) {
+        fs.mkdirSync(path.join(assets, id));
+        fs.writeFileSync(path.join(assets, id, 'device_log.json'), '[]');
+      }
+      return ids;
+    }
+
+    async function cleanup() {
+      const req = { body: { retentionDays: 5 } } as any;
+      const res = { status: sinon.stub().returnsThis(), json: sinon.stub() } as any;
+      await cleanupBuilds(req, res);
+      return res.json.firstCall.args[0];
+    }
+
+    /** Asks again and again what is left and counts the answers before the last session is deleted */
+    async function answersDuringCleanup(left: () => Promise<number>) {
+      const answers = new Set<number>();
+      let running = true;
+      const others = (async () => {
+        while (running) answers.add(await left());
+      })();
+      await cleanup();
+      running = false;
+      await others;
+      return [...answers].filter((number) => number > 0 && number < SESSIONS).length;
+    }
+
+    it('should delete old builds with all their data and keep the other ones', async () => {
+      await createBuild(10, 3);
+      const recent = await createBuild(1, 2);
+
+      expect(await cleanup()).to.deep.equal({
+        message: 'Cleanup completed',
+        deletedBuilds: 1,
+        deletedSessions: 3,
+        deletedSessionLogs: 3,
+        deletedTestEventJournals: 0,
+      });
+      const logs = await testPrisma.sessionLog.findMany();
+      expect(logs.map(({ sessionId }) => sessionId)).to.have.members(recent);
+      expect(fs.readdirSync(assets)).to.have.members(recent);
+    });
+
+    it('should answer other requests while it deletes logs', async () => {
+      await createBuild(10, SESSIONS);
+
+      const answers = await answersDuringCleanup(() => testPrisma.sessionLog.count());
+
+      expect(answers).to.be.greaterThan(SESSIONS / 2);
+    });
+
+    it('should delete logs that a running session stores in the meantime', async () => {
+      const [running] = await createBuild(10, SESSIONS);
+
+      const result = cleanup();
+      while (await testPrisma.sessionLog.count({ where: { sessionId: running } }));
+      await createLogs([running]);
+
+      expect(await result).to.include({ deletedSessionLogs: SESSIONS + 1, deletedBuilds: 1 });
+    });
+
+    it('should answer other requests while it deletes files', async () => {
+      await createBuild(10, SESSIONS);
+
+      const answers = await answersDuringCleanup(async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+        return fs.readdirSync(assets).length;
+      });
+
+      expect(answers).to.be.greaterThan(SESSIONS / 2);
+      expect(fs.readdirSync(assets)).to.deep.equal([]);
     });
   });
 
