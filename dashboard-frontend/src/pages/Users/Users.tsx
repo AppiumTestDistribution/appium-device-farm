@@ -195,6 +195,11 @@ const UsersPage: React.FC = () => {
     }
   };
 
+  const handleOpenCreateModal = () => {
+    setCreateFormErrors({});
+    setIsCreateModalOpen(true);
+  };
+
   const handleCreateUser = async () => {
     const errors = validateCreateForm(createFormData);
     if (Object.keys(errors).length > 0) {
@@ -210,6 +215,14 @@ const UsersPage: React.FC = () => {
         createFormData.lastname,
         createFormData.role,
       );
+    } catch (err) {
+      console.error('Failed to create user:', err);
+      // The form stays open, so nothing that was typed is lost
+      setCreateFormErrors({ form: `Failed to create user: ${(err as Error).message}` });
+      return;
+    }
+
+    try {
       setIsCreateModalOpen(false);
       setCreateFormData({
         username: '',
@@ -222,8 +235,8 @@ const UsersPage: React.FC = () => {
       const fetchedUsers = await AuthService.getAllUsers();
       setUsers(fetchedUsers);
     } catch (err) {
-      console.error('Failed to create user:', err);
-      setError('Failed to create user. Please try again.');
+      console.error('Failed to fetch users:', err);
+      setError('Failed to fetch users. Please try again later.');
     }
   };
 
@@ -356,7 +369,7 @@ const UsersPage: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-semibold text-white/90">Users</h1>
         <button
-          onClick={() => setIsCreateModalOpen(true)}
+          onClick={handleOpenCreateModal}
           className="px-4 py-2 bg-blue-600/90 text-white rounded-lg hover:bg-blue-700/90 transition-all duration-200 flex items-center space-x-2"
         >
           <FiPlus size={18} />
@@ -768,6 +781,10 @@ const UsersPage: React.FC = () => {
                 options={roleOptions}
                 label="Role"
               />
+
+              {createFormErrors.form && (
+                <p className="text-sm text-red-500 text-left">{createFormErrors.form}</p>
+              )}
             </div>
 
             <div className="flex justify-end space-x-3 mt-8">
